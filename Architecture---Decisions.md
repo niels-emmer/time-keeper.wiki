@@ -1,0 +1,63 @@
+# Architecture — Decisions
+
+Short-form Architecture Decision Records (ADRs). These explain *why* things are the way they are.
+
+---
+
+## D-001: Drizzle ORM over Prisma
+
+Drizzle + better-sqlite3 was chosen because:
+- No binary query engine — simpler Docker builds, smaller images
+- `better-sqlite3` is synchronous, matching SQLite's single-writer nature
+- Schema is plain TypeScript — no separate `.prisma` DSL
+- Migrations are plain SQL files (in `drizzle/`) — fully auditable
+
+## D-002: shadcn/ui + Tailwind CSS v3
+
+- shadcn/ui components are copied into the source tree — no dependency drift or breaking library upgrades
+- Tailwind provides consistent spacing/color with no runtime CSS-in-JS overhead
+- Radix UI primitives (underlying shadcn/ui) are fully accessible
+- Tailwind v3 chosen over v4: v4 ecosystem still maturing at project start
+
+## D-003 / D-007: No auth code in the application
+
+Auth is enforced at the network/proxy level. The backend reads a single trusted HTTP header (`X-authentik-email`) set by the upstream proxy. Originally planned as an oauth2-proxy sidecar; changed to Authentik's embedded outpost because the target VPS already ran Authentik with NPM.
+
+Benefits:
+- Zero auth code to maintain or audit
+- No OIDC client ID/secret in the codebase
+- No additional Docker service
+
+## D-004: `user_id` denormalised into every table
+
+Every row in `categories`, `time_entries`, and `user_settings` has a `user_id TEXT` column. There is no `users` table:
+- Authentik owns user creation/deletion — the app doesn't need to know
+- Queries are simple `WHERE user_id = ?` filters
+- No JOIN needed to enforce data ownership
+
+## D-005: Active timer = `time_entries` row with `null` end_time
+
+A running timer is a `time_entries` row where `end_time IS NULL`. Stopping = setting `end_time`. The one-active-timer constraint is enforced in the service layer, not the DB schema.
+
+## D-006: @tanstack/react-query for all server state
+
+React Query provides automatic cache invalidation (stop timer → invalidate summary), background refetching on focus, and `refetchInterval: 5000` for the active timer without manual polling code.
+
+## D-008: @dnd-kit for drag-to-reorder categories
+
+Works on both pointer (mouse) and touch (Android) via separate sensors. Fully accessible (keyboard-navigable, respects `prefers-reduced-motion`). Headless — no opinions on markup or styling. react-beautiful-dnd is unmaintained; @dnd-kit is its successor.
+
+## D-009: Vitest for unit tests
+
+Native ESM support — no Babel transforms needed. Vite-native (same toolchain as the frontend). API-compatible with Jest. Scoped to `@time-keeper/shared` (pure business logic) and `@time-keeper/backend` (settings validation).
+
+## D-010: Per-user weekly goal in `user_settings` table
+
+The 40 h weekly cap was previously hardcoded. Now stored per-user in `user_settings.weekly_goal_hours` (default 40), because:
+- Different users on the same instance can have different goals
+- The rounding algorithm is server-side — the cap must come from the same source of truth
+- Consistent with the existing per-user pattern
+
+## D-011: `SECURITY.md` is a living document
+
+`SECURITY.md` must be updated after any session that adds dependencies, changes the API surface, auth flow, or data storage. This is enforced in `AGENTS.md`. A stale security document is worse than none — it gives visitors false confidence.
