@@ -71,7 +71,7 @@ docker compose exec backend wget -qO- http://localhost:3001/api/health
 docker compose exec backend wget -qO- http://localhost:3001/api/info \
   --header="X-authentik-email: you@example.com"
 
-# Weekly goal setting
+# User settings (weeklyGoalHours + roundingIncrementMinutes)
 curl -s http://localhost:38521/api/settings \
   -H "X-authentik-email: you@example.com"
 ```
