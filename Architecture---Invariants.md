@@ -28,6 +28,8 @@ All application state lives in a single SQLite file. No cache, no session store,
 
 `computeRounding()` must never produce `weekMinutesSoFar + dayRoundedTotal > weeklyGoalMinutes`. The cap comes from `user_settings.weekly_goal_hours` (default 40 h). Do not bypass or hardcode 2400.
 
+The rounding increment (30 or 60 min) is also read from `user_settings.rounding_increment_minutes` (default 60) and passed to `computeRounding()` as its fourth argument. Do not hardcode 60.
+
 ## I-007: nginx must forward the auth headers
 
 `packages/frontend/nginx.conf` must pass these headers from the Authentik outpost to the backend:

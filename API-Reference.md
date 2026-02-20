@@ -28,7 +28,7 @@ Returns app version and the authenticated user's identity.
 **Response**
 ```json
 {
-  "version": "v0.6.0",
+  "version": "v0.7.0",
   "repoUrl": "https://github.com/niels-emmer/time-keeper",
   "user": "you@example.com"
 }
@@ -40,30 +40,44 @@ Returns app version and the authenticated user's identity.
 
 ### `GET /api/settings`
 
-Returns the authenticated user's settings. Creates a default row (40 h) on first call.
+Returns the authenticated user's settings. Creates a default row on first call (goal: 40 h, increment: 60 min).
 
 **Response**
 ```json
-{ "weeklyGoalHours": 40 }
+{
+  "weeklyGoalHours": 40,
+  "roundingIncrementMinutes": 60
+}
 ```
 
 ---
 
 ### `PUT /api/settings`
 
-Update the weekly goal. Valid range: 0–40 (integer).
+Update both the weekly goal and the rounding increment in a single call. Both fields are required.
+
+| Field | Type | Valid values |
+|-------|------|-------------|
+| `weeklyGoalHours` | integer | 0–40 |
+| `roundingIncrementMinutes` | integer | 30 or 60 |
 
 **Request body**
 ```json
-{ "weeklyGoalHours": 35 }
+{
+  "weeklyGoalHours": 35,
+  "roundingIncrementMinutes": 30
+}
 ```
 
 **Response**
 ```json
-{ "weeklyGoalHours": 35 }
+{
+  "weeklyGoalHours": 35,
+  "roundingIncrementMinutes": 30
+}
 ```
 
-**Errors:** 400 if `weeklyGoalHours` is outside 0–40 or not an integer.
+**Errors:** 400 if `weeklyGoalHours` is outside 0–40 or not an integer; 400 if `roundingIncrementMinutes` is not 30 or 60.
 
 ---
 
@@ -274,7 +288,7 @@ Get the weekly summary. Defaults to the current ISO week.
 
 ### `POST /api/summary/round`
 
-Apply end-of-day rounding for a date. Idempotent — already-rounded entries are skipped.
+Apply end-of-day rounding for a date. Idempotent — already-rounded entries are skipped. Uses the user's configured rounding increment (30 or 60 min) and weekly goal cap from `user_settings`.
 
 **Request body**
 ```json

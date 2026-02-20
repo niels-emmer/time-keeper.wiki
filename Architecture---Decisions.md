@@ -61,3 +61,14 @@ The 40 h weekly cap was previously hardcoded. Now stored per-user in `user_setti
 ## D-011: `SECURITY.md` is a living document
 
 `SECURITY.md` must be updated after any session that adds dependencies, changes the API surface, auth flow, or data storage. This is enforced in `AGENTS.md`. A stale security document is worse than none — it gives visitors false confidence.
+
+## D-012: Configurable rounding increment (30 or 60 min) in `user_settings`
+
+The rounding increment (previously hardcoded to 60 min) is now stored per-user in `user_settings.rounding_increment_minutes` (integer NOT NULL DEFAULT 60). Valid values: 30 or 60 — enforced by Zod on `PUT /api/settings`.
+
+Why the same table rather than a separate config:
+- Per-user: different users may want different precision
+- Server-authoritative: `computeRounding()` runs server-side; the increment must come from the same source as the weekly goal
+- Consistent with D-010 (weeklyGoalHours)
+
+`computeRounding()` accepts a fourth optional parameter `roundingIncrementMinutes` (default 60) so all existing tests continue to pass unchanged. The frontend exposes a "30 min / 60 min" toggle in Settings → Work week, immediately below the weekly goal slider.

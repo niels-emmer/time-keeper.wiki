@@ -34,7 +34,7 @@ A self-hosted personal work-timer PWA. Track time against named categories, view
 
 - **Track tab** — tap a category to start timing; starting another auto-stops the current one
 - **Weekly tab** — hours per category per day; one-click copy for Workday; end-of-day rounding button
-- **Settings tab** — manage categories (name, colour, Workday code); set your weekly hour goal (0–40 h)
+- **Settings tab** — manage categories (name, colour, Workday code); set your weekly hour goal (0–40 h) and rounding increment (30 or 60 min)
 
 ## Tech stack
 
