@@ -72,3 +72,15 @@ Why the same table rather than a separate config:
 - Consistent with D-010 (weeklyGoalHours)
 
 `computeRounding()` accepts a fourth optional parameter `roundingIncrementMinutes` (default 60) so all existing tests continue to pass unchanged. The frontend exposes a "30 min / 60 min" toggle in Settings → Work week, immediately below the weekly goal slider.
+
+## D-013: Global session-expiry detection in the frontend
+
+When an Authentik session expires (e.g. overnight), all API calls return 401. Previously the PWA silently showed empty state with no indication the session had ended.
+
+**Solution:** `api.ts` throws a dedicated `AuthError` (extends `Error`) on 401/403. A global React Query cache subscriber in `main.tsx` catches `AuthError` and sets a `sessionExpired` flag on an `AuthContext`. `App.tsx` renders a `SessionExpiredOverlay` — a full-screen panel with a "Log in again" button that triggers `window.location.href = '/'`.
+
+Why a hard navigation: a client-side `navigate('/')` stays within the SPA and never reaches NPM/Authentik. `window.location.href = '/'` issues a real HTTP GET, which Authentik's forward-auth intercepts and redirects to the login page.
+
+Why a full-screen overlay (not a toast): the app is completely unusable when unauthenticated; a dismissible toast would leave the user on an empty screen with no path forward.
+
+React Query retry is suppressed for `AuthError` so the app stops re-fetching once the session is known to be gone. No new npm dependencies were introduced.
