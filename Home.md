@@ -20,17 +20,13 @@ A self-hosted personal work-timer PWA. Track time against named categories, view
 
 ## What it does
 
-```
-┌─────────────────────────────────────────────────┐
-│  Track tab          Weekly tab     Settings tab  │
-│                                                  │
-│  [Development]  →  Mon  Tue  Wed  …  Total       │
-│  [Meetings]         3h   4h   2h      12h        │
-│  [Review]           1h   –    2h       4h        │
-│                                                  │
-│  Active: Development  01:42:07  [ Stop ]         │
-└─────────────────────────────────────────────────┘
-```
+<table>
+  <tr>
+    <td align="center"><img src="https://raw.githubusercontent.com/niels-emmer/time-keeper/main/docs/screenshots/track.png" width="220" alt="Track tab"/><br/><sub><b>Track</b> — tap a category to start</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/niels-emmer/time-keeper/main/docs/screenshots/weekly.png" width="220" alt="Weekly tab"/><br/><sub><b>Weekly</b> — hours by category × day</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/niels-emmer/time-keeper/main/docs/screenshots/settings.png" width="220" alt="Settings tab"/><br/><sub><b>Settings</b> — categories &amp; weekly goal</sub></td>
+  </tr>
+</table>
 
 - **Track tab** — tap a category to start timing; starting another auto-stops the current one
 - **Weekly tab** — hours per category per day; one-click copy for Workday; end-of-day rounding button
