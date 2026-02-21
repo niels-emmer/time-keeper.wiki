@@ -14,7 +14,7 @@ No auth required. Used by Docker healthcheck.
 
 **Response**
 ```json
-{ "status": "ok", "version": "0.1.0" }
+{ "status": "ok", "version": "<current-git-tag>" }
 ```
 
 ---
@@ -28,7 +28,7 @@ Returns app version and the authenticated user's identity.
 **Response**
 ```json
 {
-  "version": "v0.7.0",
+  "version": "v0.10.0",
   "repoUrl": "https://github.com/niels-emmer/time-keeper",
   "user": "you@example.com"
 }

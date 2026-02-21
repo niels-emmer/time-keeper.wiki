@@ -65,6 +65,8 @@ yarn workspace @time-keeper/shared test          # run once
 yarn workspace @time-keeper/shared test:watch    # watch mode
 
 yarn workspace @time-keeper/backend test         # settings route + validation tests
+
+yarn workspace @time-keeper/frontend test        # theme utility tests
 ```
 
 ## Useful commands

@@ -36,14 +36,26 @@ No manual cache clearing is needed by users.
 
 ## Icons
 
+All icons live under `packages/frontend/public/icons/`.
+
 | File | Size | Purpose |
 |------|------|---------|
-| `public/icon-192.png` | 192×192 | Standard PWA icon |
-| `public/icon-512.png` | 512×512 | High-res + maskable (Android adaptive icons) |
-| `public/favicon.ico` | 32×32 | Browser tab |
+| `icons/icon-192x192.png` | 192×192 | Standard PWA icon |
+| `icons/icon-512x512.png` | 512×512 | High-res PWA icon |
+| `icons/maskable-192x192.png` | 192×192 | Android adaptive icon (maskable) |
+| `icons/maskable-512x512.png` | 512×512 | Android adaptive icon, high-res (maskable) |
+| `icons/apple-touch-icon.png` | 180×180 | iOS home screen icon |
+| `icons/favicon.ico` | 32×32 | Browser tab icon |
 
-The `purpose: 'any maskable'` on the 512 px icon allows Android to apply adaptive icon masks (rounded square, circle, etc.) for any launcher.
+Maskable icons have sufficient padding for all common launcher mask shapes (rounded square, circle, etc.).
 
-## Theme color
+## Theme colour
 
-`theme_color: '#0f172a'` matches the app's dark navigation bar, preventing a visual gap in the Android status bar when running in standalone mode.
+The browser chrome colour adapts to the active colour scheme via two `<meta name="theme-color">` tags:
+
+```html
+<meta name="theme-color" content="#f3f6fb" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#0B1220" media="(prefers-color-scheme: dark)" />
+```
+
+The PWA manifest `theme_color` is set to `#4f5aea` (the primary brand colour). This applies when the browser reads the installed manifest. See [[Architecture - Decisions]] D-014 for the full rationale.

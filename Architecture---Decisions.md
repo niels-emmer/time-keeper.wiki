@@ -84,3 +84,20 @@ Why a hard navigation: a client-side `navigate('/')` stays within the SPA and ne
 Why a full-screen overlay (not a toast): the app is completely unusable when unauthenticated; a dismissible toast would leave the user on an empty screen with no path forward.
 
 React Query retry is suppressed for `AuthError` so the app stops re-fetching once the session is known to be gone. No new npm dependencies were introduced.
+
+## D-014: Light / dark / system theme — client-side only, localStorage
+
+The app shipped dark-only. A three-way preference (Light / Dark / Follow System) was added as a purely client-side feature (v0.10.0).
+
+**Storage:** `localStorage['time-keeper-theme']` — values: `'light'` | `'dark'` | `'system'`. Default when absent: `'system'`.
+
+**Mechanism:** Tailwind's `darkMode: ['class']` strategy. The `.dark` class is toggled on `<html>` by `applyTheme()` in `src/lib/theme.ts`. A `ThemeProvider` context wraps the app, tracking state and listening to the `prefers-color-scheme` media-query event so a System selection responds to OS changes live.
+
+**Flash prevention:** A tiny inline `<script>` in `<head>` reads localStorage and conditionally adds `class="dark"` before the first paint — no flash of wrong theme even on hard reload.
+
+**CSS variables:** `index.css` `:root` = light palette; `.dark` = original dark palette. All Tailwind / shadcn/ui colour tokens (`bg-background`, `text-muted-foreground`, etc.) resolve automatically.
+
+**Why localStorage and not `user_settings`:**
+- Theme is a device preference — the same user may want dark on phone, light on desktop
+- No server round-trip needed; applied synchronously before first paint
+- Server-side storage would require a `GET /api/settings` response before the correct theme could apply, causing a flash

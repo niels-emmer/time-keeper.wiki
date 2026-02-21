@@ -41,7 +41,9 @@ See [[Integration - Authentication]] for the exact configuration.
 
 ## Dependency audit
 
-Last audited: **2026-02-20** with `yarn npm audit` → **no vulnerabilities found**
+Last audited: **2026-02-21** with `yarn npm audit` → **no vulnerabilities found**
+
+`vitest` and `jsdom` were added in v0.10.0 as **dev-only** dependencies — they are not included in the production Docker image and are omitted from the table below.
 
 | Package | Version | Risk profile |
 |---------|---------|--------------|
