@@ -288,7 +288,7 @@ Get the weekly summary. Defaults to the current ISO week.
 
 ### `POST /api/summary/round`
 
-Apply end-of-day rounding for a date. Idempotent — already-rounded entries are skipped. Uses the user's configured rounding increment (30 or 60 min) and weekly goal cap from `user_settings`.
+Apply end-of-day rounding for a single date. Idempotent — already-rounded entries are skipped. Uses the user's configured rounding increment (30 or 60 min) and weekly goal cap from `user_settings`.
 
 **Request body**
 ```json
@@ -303,6 +303,26 @@ Apply end-of-day rounding for a date. Idempotent — already-rounded entries are
   "weekWouldExceed": false,
   "adjustedEntries": [
     { "entryId": 42, "oldMinutes": 47, "newMinutes": 60 }
+  ]
+}
+```
+
+### `POST /api/summary/round-week`
+
+Apply rounding to all 7 days of an ISO week in one call. Processes each day in order (Mon → Sun); already-rounded entries are skipped (idempotent). The weekly goal cap is respected cumulatively across the week.
+
+**Request body**
+```json
+{ "week": "2026-W08" }
+```
+
+**Response**
+```json
+{
+  "week": "2026-W08",
+  "results": [
+    { "date": "2026-02-16", "roundingApplied": false, "weekWouldExceed": false, "adjustedEntries": [] },
+    { "date": "2026-02-17", "roundingApplied": true,  "weekWouldExceed": false, "adjustedEntries": [{ "entryId": 5, "oldMinutes": 47, "newMinutes": 60 }] }
   ]
 }
 ```
