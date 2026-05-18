@@ -101,3 +101,41 @@ The app shipped dark-only. A three-way preference (Light / Dark / Follow System)
 - Theme is a device preference — the same user may want dark on phone, light on desktop
 - No server round-trip needed; applied synchronously before first paint
 - Server-side storage would require a `GET /api/settings` response before the correct theme could apply, causing a flash
+
+## D-015: Bearer token auth for native clients (api.* subdomain)
+
+Added a second authentication path alongside Authentik header auth, to support a native macOS status bar app that cannot participate in browser-based OIDC/forward-auth flows.
+
+**Design:**
+- `api_tokens` table stores SHA-256 hashes of 32-byte random tokens (256-bit entropy, base64url-encoded)
+- `authMiddleware` checks `Authorization: Bearer <token>` first, then falls through to `X-authentik-email`
+- `req.authMethod: 'header' | 'token'` distinguishes the two paths downstream
+- Token management endpoints require `authMethod === 'header'` — a Bearer token cannot create, list, or revoke tokens (I-009)
+- The backend is also exposed on `127.0.0.1:38522` so NPM can proxy an `api.*` subdomain directly to the backend without going through the frontend nginx (the Authentik forward-auth hop)
+
+**Why a separate subdomain (api.*) rather than a bypass path on the same host:**
+- The Authentik-protected domain remains 100% behind the proxy
+- Cleaner NPM configuration (separate proxy host, no location block surgery)
+- Clear mental model: `timekeeper.*` = browser/PWA, `api.*` = native app
+
+**Security properties:** HTTPS via Let's Encrypt on the api subdomain; port 38522 bound to `127.0.0.1`; tokens are one-way hashed; token management is Authentik-only; no new npm dependencies (Node.js built-in `crypto`).
+
+## D-016: Editable cells in the weekly summary table
+
+The weekly overview table was read-only. Clicking any data cell now opens an inline `<input type="number">` pre-filled with the current hours. Row and column totals update live as the user types.
+
+**Backend:** `PATCH /api/summary/adjust-cell` with `{ date, categoryId, minutes }`. Minutes = 0 deletes all entries for that slot. No existing entries → create a synthetic entry at 09:00 UTC. Existing entries → adjust the last entry's `endTime` to make the total match (earlier entries are preserved).
+
+**Frontend:** Two pieces of state — `editingCell` (which cell has focus) and `localOverrides` (a `Map<key, minutes>` that drives live totals before the server responds). On save, the override persists until `invalidateQueries` delivers fresh data. Escape cancels and reverts.
+
+**Why adjust the last entry rather than replacing all:** preserves real start/end times; deterministic and reversible.
+
+## D-017: Per-category targets live on categories, not month-scoped goal rows
+
+Category targets are now configured in Settings → Edit Category and stored directly on the `categories` table via `target_cadence` (`monthly` | `weekly` | `one_time`), `target_minutes`, and `target_started_at`.
+
+**Why this replaced month-tab editing:** the configuration belongs to the category itself; weekly-derived and one-time budgets cannot be modelled cleanly as month-scoped rows; a one-time budget must persist across month boundaries without resetting (requires a durable start timestamp, not a new row each month).
+
+**Monthly summary derivation:** `monthly` → use configured minutes directly; `weekly` → scale to the viewed month's length; `one_time` → compare fixed budget against cumulative spend since `target_started_at`.
+
+The legacy `monthly_project_goals` table remains in the schema but is no longer the canonical source for the Monthly tab.

@@ -73,3 +73,21 @@ Root causes and learnings from past problems. Consulted before repeating the sam
 **Fix:** Changed port binding to `"38521:80"` (all interfaces) in `docker-compose.yml`. Updated NPM proxy host to use the LAN IP.
 
 **Learning:** When NPM runs in Docker and accesses services by LAN IP, bind with `"PORT:PORT"` not `"127.0.0.1:PORT:PORT"`.
+
+---
+
+## INC-007: Session expiry silently leaves the app in a broken state
+
+**Symptom:** After the Authentik session expires (e.g. overnight), reopening the PWA shows the app UI but all data is empty or stale. No login redirect and no "Session expired" overlay appear.
+
+**Root cause:** Two independent failures:
+
+1. **Service worker bypasses Authentik on initial navigation.** Workbox's `precacheAndRoute` intercepts every navigation request and immediately returns the cached `index.html` — before the request ever reaches NPM or Authentik. Authentik never sees the request and cannot issue its `302 → login` redirect.
+
+2. **API auth redirects are invisible to the app.** When the session is expired, NPM's `error_page 401` returns an HTTP `302` (redirect to `/outpost.goauthentik.io/start?rd=…`) for API calls — not a `401`. With the default `redirect: 'follow'`, `fetch()` chases the redirect chain to the Authentik login page (cross-origin), returning either a CORS `TypeError` or `200 OK` with HTML. Neither path triggers `AuthError`, so `SessionExpiredOverlay` is never shown.
+
+**Fix:**
+- `sw.ts`: Register a `NetworkFirst` route for `request.mode === 'navigate'` **before** `precacheAndRoute`. Explicit routes take precedence; navigation requests now reach NPM so Authentik can redirect. Falls back to the cached shell after 3 s for offline use.
+- `api.ts`: Add `redirect: 'manual'` to every `fetch()` call. An `opaqueredirect` response (`res.type === 'opaqueredirect'`) is detected and thrown as `AuthError(302)`, flowing through the existing `QueryCache` subscriber → `sessionExpired` state → `SessionExpiredOverlay`.
+
+**Learning:** In a Workbox PWA behind Authentik (or any forward-auth proxy), always register `NetworkFirst` for navigation requests before `precacheAndRoute`. Also: forward-auth proxies return `302` not `401` for unauthenticated API calls — always use `redirect: 'manual'` and check `res.type === 'opaqueredirect'`.

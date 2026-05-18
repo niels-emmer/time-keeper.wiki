@@ -44,4 +44,17 @@ Authentik's **embedded outpost** uses `X-authentik-*` headers — not `X-Forward
 
 ## I-008: No users table
 
-Authentik owns user management. User identity is a plain `user_id TEXT` column in `categories`, `time_entries`, and `user_settings`. Deactivating a user in Authentik locks them out before the app ever sees the request.
+Authentik owns user management. User identity is a plain `user_id TEXT` column in `categories`, `time_entries`, `user_settings`, and `api_tokens`. Deactivating a user in Authentik locks them out via the browser path; Bearer tokens they hold must be revoked separately.
+
+## I-009: Token management endpoints require Authentik-header auth
+
+`GET /api/tokens`, `POST /api/tokens`, and `DELETE /api/tokens/:id` must only be reachable when `req.authMethod === 'header'` (authenticated via the `X-authentik-email` header set by the Authentik outpost). A request authenticated with a Bearer token must receive `403 Forbidden`. This is enforced by the `requireHeaderAuth` middleware.
+
+**Why:** prevents a compromised token from creating additional tokens (privilege escalation), listing existing tokens (information disclosure), or locking out the user by revoking all tokens.
+
+## I-001 / I-002 amendment: Bearer token path
+
+I-001 and I-002 remain fully in force for the browser/PWA path and all token management endpoints. The amendment for native clients:
+
+- The backend also accepts `Authorization: Bearer <token>` for regular API endpoints. This is an intentional second auth path — not a security bypass.
+- If an `Authorization: Bearer` header is present but the token is not found or is expired, the request is rejected with 401 and does not fall through to the `X-authentik-email` header check.

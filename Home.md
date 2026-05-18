@@ -17,6 +17,7 @@ A self-hosted personal work-timer PWA. Track time against named categories, view
 | Read the API reference | [[API Reference]] |
 | Understand design decisions | [[Architecture - Decisions]] |
 | Check security posture | [[Security]] |
+| Set up the macOS status bar app | [[Integration - PWA]] |
 
 ## What it does
 
@@ -24,13 +25,16 @@ A self-hosted personal work-timer PWA. Track time against named categories, view
   <tr>
     <td align="center"><img src="https://raw.githubusercontent.com/niels-emmer/time-keeper/main/docs/screenshots/track.png" width="220" alt="Track tab"/><br/><sub><b>Track</b> — tap a category to start</sub></td>
     <td align="center"><img src="https://raw.githubusercontent.com/niels-emmer/time-keeper/main/docs/screenshots/weekly.png" width="220" alt="Weekly tab"/><br/><sub><b>Weekly</b> — hours by category × day</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/niels-emmer/time-keeper/main/docs/screenshots/monthly.png" width="220" alt="Monthly tab"/><br/><sub><b>Monthly</b> — projected vs actual + billable breakdown</sub></td>
     <td align="center"><img src="https://raw.githubusercontent.com/niels-emmer/time-keeper/main/docs/screenshots/settings.png" width="220" alt="Settings tab"/><br/><sub><b>Settings</b> — categories &amp; weekly goal</sub></td>
   </tr>
 </table>
 
-- **Track tab** — tap a category to start timing; starting another auto-stops the current one
-- **Weekly tab** — stacked bar chart of the week's time split by category; hours per category per day; CSV export; round-week button
-- **Settings tab** — manage categories (name, colour, Workday code); set your weekly hour goal (0–40 h) and rounding increment (30 or 60 min); choose Light / Dark / System theme
+- **Track tab** — tap a category to start timing; starting another auto-stops the previous one; supports search, pinned categories, and a recent-category section for fast switching
+- **Weekly tab** — hours per category per day; click any cell to edit hours inline (totals update live as you type); open day logs to inspect, edit, delete, or backfill entries; CSV / plain-text / compact handoff export; round-week button
+- **Monthly tab** — month navigation, per-category targets, status chips, projected vs actual comparison, pace guidance, and billable vs non-billable breakdown
+- **Settings tab** — manage categories (name, colour, Workday code, billable flag, optional target hours); set your weekly hour goal (0–40 h) and rounding increment (30 or 60 min); choose Light / Dark / System theme; manage personal access tokens for the native app
+- **macOS status bar app** — native Flutter app lives in the menu bar; icon shows active timer colour and elapsed time; click to open a panel with full Track / Weekly / Settings functionality
 
 ## Tech stack
 

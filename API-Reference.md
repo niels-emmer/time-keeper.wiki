@@ -1,8 +1,17 @@
 # API Reference
 
-All endpoints (except `/api/health`) require the `X-authentik-email` header in production, set automatically by the Authentik outpost. In development, this is replaced by the `DEV_USER_ID` environment variable.
+All endpoints (except `/api/health`) require authentication. Two auth mechanisms are supported:
 
-Base URL: `https://timekeeper.yourdomain.com/api` (production) or `http://localhost:3001/api` (direct backend access)
+| Mechanism | How | Used by |
+|---|---|---|
+| Authentik header | `X-authentik-email: you@example.com` (set by the outpost) | Browser / PWA |
+| Bearer token | `Authorization: Bearer <token>` | Native macOS app, scripts |
+
+In development, both are bypassed and identity comes from the `DEV_USER_ID` environment variable.
+
+Token management endpoints (`/api/tokens`) only accept Authentik-header auth — a Bearer token cannot create or revoke tokens.
+
+Base URL: `https://timekeeper.yourdomain.com/api` (browser path) or `https://api.yourdomain.com/api` (native/token path, bypasses forward auth) or `http://localhost:3001/api` (direct dev access)
 
 ---
 
@@ -96,12 +105,18 @@ List the user's categories, ordered by `sort_order ASC`.
     "name": "Development",
     "color": "#6366f1",
     "workdayCode": "DEV",
+    "billable": true,
     "sortOrder": 0,
+    "targetCadence": "monthly",
+    "targetMinutes": 9600,
+    "targetStartedAt": null,
     "createdAt": "2026-02-18T09:00:00.000Z",
     "updatedAt": "2026-02-18T09:00:00.000Z"
   }
 ]
 ```
+
+`targetCadence` is one of `"monthly"`, `"weekly"`, `"one_time"`, or `null`. `targetMinutes` and `targetStartedAt` are `null` when no target is set. `targetStartedAt` is only used for `one_time` targets.
 
 ---
 
@@ -114,9 +129,14 @@ Create a category. `sort_order` is auto-assigned (appended to end).
 {
   "name": "Development",
   "color": "#6366f1",
-  "workdayCode": "DEV"
+  "workdayCode": "DEV",
+  "billable": true,
+  "targetCadence": "monthly",
+  "targetMinutes": 9600
 }
 ```
+
+`billable`, `workdayCode`, `targetCadence`, and `targetMinutes` are all optional. `targetCadence` and `targetMinutes` must be set together (both or neither).
 
 **Response:** 201 with the created category object.
 
@@ -132,9 +152,14 @@ Update a category.
   "name": "Dev",
   "color": "#8b5cf6",
   "workdayCode": null,
-  "sortOrder": 2
+  "billable": false,
+  "sortOrder": 2,
+  "targetCadence": null,
+  "targetMinutes": null
 }
 ```
+
+Set `targetCadence` and `targetMinutes` to `null` together to clear the target.
 
 **Response:** Updated category object. 404 if not found.
 
@@ -221,6 +246,23 @@ List entries for a specific date.
 ### `GET /api/entries?week=YYYY-WNN`
 
 List entries for an ISO week (e.g. `?week=2026-W08`).
+
+---
+
+### `POST /api/entries`
+
+Create a time entry manually (backfill). Both `startTime` and `endTime` are required; an open-ended entry cannot be created this way (use `POST /api/timer/start` instead).
+
+**Request body**
+```json
+{
+  "categoryId": 1,
+  "startTime": "2026-02-20T09:00:00.000Z",
+  "endTime":   "2026-02-20T11:30:00.000Z"
+}
+```
+
+**Response:** 201 with the created entry object.
 
 ---
 
@@ -326,3 +368,89 @@ Apply rounding to all 7 days of an ISO week in one call. Processes each day in o
   ]
 }
 ```
+
+---
+
+### `GET /api/summary/monthly`
+
+Get the monthly summary. Defaults to the current calendar month.
+
+**Query params:** `?month=YYYY-MM` (optional)
+
+**Response** — per-category breakdown with target tracking and billable grouping.
+
+---
+
+### `PATCH /api/summary/adjust-cell`
+
+Set the total tracked minutes for a specific category on a specific date. Used by the weekly table's inline cell editor. Idempotent with respect to the resulting total.
+
+- If `minutes` is 0, all entries for that day/category are deleted.
+- If no entries exist for that day/category, a single synthetic entry is created anchored at 09:00 UTC.
+- If entries exist, the last entry's `endTime` is adjusted so the total matches `minutes` (earlier entries are not modified).
+
+**Request body**
+```json
+{
+  "date":       "2026-02-20",
+  "categoryId": 1,
+  "minutes":    120
+}
+```
+
+**Response:** 204 No Content.
+
+---
+
+## Personal access tokens
+
+These endpoints require Authentik-header auth (`X-authentik-email`). A Bearer token cannot create, list, or revoke tokens (see [[Architecture - Invariants]] I-009).
+
+### `GET /api/tokens`
+
+List all tokens for the current user. The token hash is never exposed.
+
+**Response**
+```json
+[
+  {
+    "id": 1,
+    "label": "macOS app",
+    "createdAt": "2026-04-07T10:00:00.000Z",
+    "lastUsedAt": "2026-05-01T08:00:00.000Z",
+    "expiresAt":  "2027-04-07T10:00:00.000Z"
+  }
+]
+```
+
+---
+
+### `POST /api/tokens`
+
+Create a new personal access token. The raw token is returned **once** and is never stored — save it immediately.
+
+**Request body**
+```json
+{ "label": "macOS app" }
+```
+
+**Response:** 201
+```json
+{
+  "id": 1,
+  "label": "macOS app",
+  "createdAt": "2026-04-07T10:00:00.000Z",
+  "expiresAt":  "2027-04-07T10:00:00.000Z",
+  "token": "Abc123…"
+}
+```
+
+Tokens expire one year after creation. The `token` field is present only in this response.
+
+---
+
+### `DELETE /api/tokens/:id`
+
+Revoke a token.
+
+**Response:** 204 No Content. 404 if not found or not owned by the authenticated user.

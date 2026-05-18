@@ -14,9 +14,17 @@ git clone https://github.com/niels-emmer/time-keeper.git /opt/time-keeper
 cd /opt/time-keeper
 ```
 
-## Step 2: Start the containers
+## Step 2: Create the `.env` file
 
-No `.env` file needed — there are no secrets to configure. Auth is handled entirely by Authentik and NPM.
+A shared secret is required so the frontend nginx container can forward requests to the backend without those requests being rejected as coming from an unauthenticated source.
+
+```bash
+echo "INTERNAL_PROXY_SECRET=$(openssl rand -hex 32)" > .env
+```
+
+Keep this value secret — it is an internal service credential, not a user password.
+
+## Step 3: Start the containers
 
 ```bash
 APP_VERSION=$(git describe --tags --abbrev=0) docker compose up -d --build
@@ -28,6 +36,7 @@ This starts two containers:
 |-----------|------|------|
 | `frontend` | nginx serving the React SPA; proxies `/api/*` to backend | `0.0.0.0:38521` |
 | `backend` | Express API + SQLite | Internal only (`backend:3001`) |
+| `backend` (api port) | Direct backend access for native apps | `127.0.0.1:38522` |
 
 Verify:
 
@@ -37,7 +46,7 @@ docker compose logs backend      # should show "Database migrations applied"
 curl http://localhost:38521      # should return the app HTML
 ```
 
-## Step 3: Configure Authentik
+## Step 4: Configure Authentik
 
 See [[Integration - Authentication]] for the full walkthrough. Summary:
 
@@ -45,7 +54,7 @@ See [[Integration - Authentication]] for the full walkthrough. Summary:
 2. Create an **Application** linked to that provider
 3. Add the application to your existing **proxy outpost**
 
-## Step 4: Configure Nginx Proxy Manager
+## Step 5: Configure Nginx Proxy Manager
 
 Add a proxy host:
 
@@ -56,7 +65,7 @@ Add a proxy host:
 
 See [[Integration - Authentication]] for the exact NPM config block.
 
-## Step 5: Verify
+## Step 6: Verify
 
 Open `https://timekeeper.yourdomain.com`. You should be redirected to Authentik's login. After logging in you land on the Time Keeper home screen.
 
