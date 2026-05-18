@@ -2,7 +2,7 @@
 
 A self-hosted personal work-timer PWA. Track time against named categories, view weekly summaries, and copy them into Workday (or any time registration tool) with one click. Runs on Docker behind Authentik.
 
-> ⚠️ **This project is AI-generated.** All code was written by [Claude Code](https://claude.ai/claude-code). It has not been pentested or independently audited. See [[Security]] before self-hosting.
+> ⚠️ **This project is AI-generated.** All code was written by [Pi](https://pi.ai) (Inflection AI), [Claude Code](https://claude.ai/claude-code) (Anthropic), and GPT-5.4 (OpenAI), directed by the author. It has not been pentested or independently audited. See [[Security]] before self-hosting.
 
 ## Quick links
 
